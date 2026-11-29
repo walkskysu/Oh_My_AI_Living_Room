@@ -31,8 +31,8 @@
   },
   "boredAfterSec": 55,
   "scene": {
-    "x": 1125,
-    "y": 128,
+    "x": 1160,
+    "y": 132,
     "width": 256,
     "z": 10,
     "bubbleAnchor": {
