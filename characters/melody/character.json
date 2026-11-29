@@ -38,6 +38,7 @@
     "soft": "#f6eaf9"
   },
   "boredAfterSec": 50,
+  "bgm": "/characters/melody/bgm.mp3",
   "scene": {
     "x": 808,
     "y": 172,

@@ -30,6 +30,7 @@
     "soft": "#e8ebf8"
   },
   "boredAfterSec": 55,
+  "bgm": "/characters/claire/bgm.mp3",
   "scene": {
     "x": 1160,
     "y": 132,

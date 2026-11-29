@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTauri } from "./api";
+import { BgmPlayer } from "./components/BgmPlayer";
 import { CharacterSprite } from "./components/CharacterSprite";
 import { ChatPanel } from "./components/ChatPanel";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -117,6 +118,7 @@ export default function App() {
       </div>
 
       <div className="topbar">
+        <BgmPlayer character={open} />
         <button className="icon-btn glass" title="设置" onClick={() => setSettingsOpen(true)}>⚙</button>
       </div>
 

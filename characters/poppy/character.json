@@ -29,6 +29,7 @@
     "soft": "#fde8ee"
   },
   "boredAfterSec": 50,
+  "bgm": "/characters/poppy/bgm.mp3",
   "scene": {
     "x": 4,
     "y": 333,

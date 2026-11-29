@@ -60,6 +60,9 @@ pub struct Character {
     pub activity_labels: serde_json::Value,
     #[serde(default)]
     pub bored_after_sec: Option<u64>,
+    /// Background music played while her chat is open, e.g. "/characters/iris/bgm.mp3".
+    #[serde(default)]
+    pub bgm: Option<String>,
     /// Extra persona text per harness ("claude" / "codex" / "deepseek"), e.g.
     /// which image tool to use. Claude's goes into persona.md, Codex's into
     /// AGENTS.md, DeepSeek's into the `dsh` patch overlay.

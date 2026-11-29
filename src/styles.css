@@ -406,3 +406,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .agent-warning code { font-size: 12.5px; background: rgba(0,0,0,.05); padding: 0 4px; border-radius: 4px; }
 .agent-warning .link { border: none; background: none; padding: 0; margin-right: 4px; color: var(--rose-deep); font-weight: 700; cursor: pointer; text-decoration: underline; }
 .agent-warning-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+/* ---------- background music ---------- */
+.bgm-btn.muted { opacity: .7; }

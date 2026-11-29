@@ -24,6 +24,7 @@
     "soft": "#efe6f7"
   },
   "boredAfterSec": 45,
+  "bgm": "/characters/iris/bgm.mp3",
   "scene": {
     "x": 381,
     "y": 212,
