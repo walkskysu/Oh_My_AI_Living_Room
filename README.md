@@ -46,7 +46,7 @@ Windows 下数据（对话库、设置、角色工作目录）在 `%APPDATA%\ohm
 | | |
 |---|---|
 | 客厅场景 | `public/background.jpg` 铺满窗口（cover），角色按 1672×941 舞台坐标摆放 |
-| 角色状态 | 看书（默认）→ 闲置 `boredAfterSec` 秒后**发呆**（打哈欠）→ 她开始动手（调用工具读写文件、执行命令等，或一轮回复超过 10 秒）时自动切到**工作中**（戴眼镜写笔记）→ 这一轮结束后**完成啦**（比 V），点她查看后回到看书。纯聊天回复中保持看书并显示「…」气泡 |
+| 角色状态 | 看书（默认）→ 闲置 `boredAfterSec` 秒后**发呆**（每位角色一个自己的小动作，见「发呆动作」）→ 她开始动手（调用工具读写文件、执行命令等，或一轮回复超过 10 秒）时自动切到**工作中**（戴眼镜写笔记）→ 这一轮结束后**完成啦**（比 V），点她查看后回到看书。纯聊天回复中保持看书并显示「…」气泡 |
 | 动画 | Rigby2D 骨骼动画导出的序列帧（呼吸、眨眼、点头、头发摆动、挥手），四个姿势共用同一画框，切换时淡入淡出 |
 | 对话框 | 点角色（像素级命中）打开，聊天窗固定在右侧，场景会平移把这位角色移到剩余可见区域的中间（不会露出背景图边缘；本来就看得到的角色不动），关闭时滑回原位：单一输入框（不分聊天/任务，是否「工作」由后端按工具调用和耗时自动判断）、流式回复、工具调用折叠行、停止按钮、新对话、历史记录（重命名/删除）、「关于她」（人设、专长、skills、harness/模型/权限设置） |
 | Agent | 每个角色在自己的工作目录里运行 harness：`~/.local/share/com.ohmyai.livingroom/workspaces/<id>/`，产出放 `outputs/` |
@@ -164,24 +164,41 @@ Iris 的待机 / 工作 / 完成也带手部动作（看书时眼睛顺着行走
 - autorig 把手和纸页的骨骼放在它认为合适的地方，所以脚本里的 `pivot_rotate()` 会为每个旋转帧配一个平移帧，实现绕任意画布点（手腕、书脊）旋转。
 
 Claire 的素材在 `art/claire/`（工程在 `/mnt/e/rig_projects/claire/<pose>/`，副本在 `art/claire/rig/`）。原图 `images/Claire.png` 本来就朝右，正好对着场景里书桌上的笔记本，坐在桌前的椅子上（`scene` x 1125 / y 128 / width 256）；顶部加了 160px 留白，给伸懒腰举起的手。
-- **姿势**：`make_edit.py` 改出 bored（伸懒腰打哈欠）/ working（看平板上的 K 线，手指点划）/ done（竖大拇指）。生成的图身体位置和大小会漂，`align.py` 按腿部（坐姿里不动的部分）的轮廓 IoU 搜索缩放和平移，把它们对齐回原图画框。
+- **姿势**：`make_edit.py` 改出 working（看平板上的 K 线，手指点划）/ done（竖大拇指）。生成的图身体位置和大小会漂，`align.py` 按腿部（坐姿里不动的部分）的轮廓 IoU 搜索缩放和平移，把它们对齐回原图画框。
 - **分层与骨骼**：`make_st.py` + `run_st.sh` 跑 See-through → `build_psd.py`（reading 用透明底 `alpha`，其余用 `white`）。reading 用 `split_layer.py` 把拿报告的手和报告合成 `hand_r`（`arms,prop`，`PAD=14` 让小臂伸进袖口），`art/tools/move_layer.py` 调整图层顺序；working 把点平板的手切成 `hand_r`；bored / done 的举起的手臂本来就是单独图层，autorig 给它 `hand` 角色、侧 `r`。
-- **动画**：`art/claire/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：看报告时眼睛扫过报告、报告往自己这边倾、点头；发呆时举着的手臂摇晃、打个长哈欠；工作时手指在平板上点两下再划一下，眼睛跟着；完成时大拇指一上一下、点头微笑。`CHAR=claire pack_sheets.py` 打包（画框 `CROP (170, 0, 854, 1024)`），`preview.py` 出帧条检查。
+- **动画**：`art/claire/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：看报告时眼睛扫过报告、报告往自己这边倾、点头；发呆动画见「发呆动作」；工作时手指在平板上点两下再划一下，眼睛跟着；完成时大拇指一上一下、点头微笑。`CHAR=claire pack_sheets.py` 打包（画框 `CROP (170, 0, 854, 1024)`），`preview.py` 出帧条检查。
 
 Melody 的素材在 `art/melody/`（工程在 `/mnt/e/rig_projects/melody/<pose>/`，副本在 `art/melody/rig/`）。原图 `images/Melody.png` 是靠在什么东西上、跷着腿听耳机的姿势，正好放在客厅中间那张空着的粉色单人沙发里（`scene` x 763 / y 213 / width 289）。
 - **去背景**：`workflows/rmbg.json`（BiRefNet）出遮罩 → `make_alpha.py` 收紧遮罩去掉暗色光晕，生成透明底 / 白底两版，并在顶部加 96px 留白（伸懒腰的手会举出原图画框）。
-- **姿势**：`make_edit.py` 改出 bored（伸懒腰打哈欠，种子 11）/ working（睁眼低头，在五线谱本上用铅笔写，种子 33）/ done（睁开淡紫色眼睛挥手，种子 11）；原图闭着眼，提示词里要写明眼睛颜色。`align.py` 按腿部轮廓对齐回原图画框。
+- **姿势**：`make_edit.py` 改出 working（睁眼低头，在五线谱本上用铅笔写，种子 33）/ done（睁开淡紫色眼睛挥手，种子 11）；原图闭着眼，提示词里要写明眼睛颜色。`align.py` 按腿部轮廓对齐回原图画框。
 - **分层**：`run_st.sh` 跑 See-through → `build_layers.sh` 一步完成：`build_psd.py`（白底姿势加 `WHITE_INSIDE=1`：画面内部的白色——五线谱本、袜子——也按原画重新上色，否则会留着 See-through 猜的紫色，变成本子上的斑点），再用 `split_layer.py` 切出会动的部分：四个姿势都把跷着的那条腿的小腿 + 袜子切成 `shin_l`（放在腿层下面、`PAD=6` 伸进大腿下，绕膝盖转时不露缝），bored 切出举起的手臂、working 切出握铅笔的手（`KEEP=skin`，铅笔尾端在卫衣层里，单独补进去）、done 切出袖口以上挥动的手（`PAD=10` 伸进袖口）。
-- **骨骼与动画**：autorig（关 IK；耳机 `ribbon` 给 `ear` 角色，跟着头走；手臂、本子挂躯干；腿和袜子挂 hip；`shin_l` 给 `shin`，切出来的手给 `hand` 侧 `r`）→ `art/melody/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：听歌时闭着眼随 90 BPM 的节拍左右晃头、跷着的脚每拍点一下；发呆时举着的手臂摇晃、长长打个哈欠；工作时铅笔沿着五线谱一小段一小段地写、眼睛跟着；完成时张开手掌挥手、歪头笑。`CHAR=melody pack_sheets.py` 打包（画框 `CROP (186, 0, 838, 1024)`），`preview.py` 出帧条检查。
+- **骨骼与动画**：autorig（关 IK；耳机 `ribbon` 给 `ear` 角色，跟着头走；手臂、本子挂躯干；腿和袜子挂 hip；`shin_l` 给 `shin`，切出来的手给 `hand` 侧 `r`）→ `art/melody/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：听歌时闭着眼随 90 BPM 的节拍左右晃头、跷着的脚每拍点一下；发呆动画见「发呆动作」；工作时铅笔沿着五线谱一小段一小段地写、眼睛跟着；完成时张开手掌挥手、歪头笑。`CHAR=melody pack_sheets.py` 打包（画框 `CROP (186, 0, 838, 1024)`），`preview.py` 出帧条检查。
 
 Ruby 的素材在 `art/ruby/`（工程在 `/mnt/e/rig_projects/ruby/<pose>/`，副本在 `art/ruby/rig/`）。原图 `images/Ruby.png` 是赤脚站着、双手举过头顶做侧向拉伸的姿势，正好站在客厅右侧的绿色瑜伽垫上（`scene` x 1330 / y 150 / width 250）。
 - **去背景**：`workflows/rmbg.json`（BiRefNet）出遮罩 → `make_alpha.py` 收紧遮罩去掉暗色光晕（双手已经到画面顶端，不用加留白）。
-- **姿势**：`make_edit.py` 改出 bored（双手叉腰打哈欠，种子 11）/ working（低头看左手的平板，右手食指点屏幕，种子 44；提示词里要写明双脚和原图一样分开站，否则会并拢）/ done（一手叉腰、一手竖大拇指眨眼，种子 11）；`align.py` 按腿部轮廓对齐回原图画框。连着跑 Qwen 编辑和 See-through 会把 ComfyUI 的内存撑爆，`run_edits.sh` / `run_st.sh` 每次先调 `/free` 卸载模型。
+- **姿势**：`make_edit.py` 改出 working（低头看左手的平板，右手食指点屏幕，种子 44；提示词里要写明双脚和原图一样分开站，否则会并拢）/ done（一手叉腰、一手竖大拇指眨眼，种子 11）；`align.py` 按腿部轮廓对齐回原图画框。连着跑 Qwen 编辑和 See-through 会把 ComfyUI 的内存撑爆，`run_edits.sh` / `run_st.sh` 每次先调 `/free` 卸载模型。
 - **分层**：`build_layers.sh`。会动的部分 See-through 本来就拆成单独图层（拉伸的双臂 `arms`、竖拇指的 `arm_r`、点平板的 `arm_r`），不用 `split_layer.py`；working 把 `arm_r` 移到平板 `prop` 上面，手指点下去时不会钻到平板后面。
-- **骨骼与动画**：autorig（关 IK；腿和短裤给 `pelvis`；拉伸的双臂、叉腰的手臂和平板挂躯干；竖拇指和点平板的手臂给 `hand` 侧 `r`）→ `art/ruby/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：拉伸时上身绕腰（`pivot_rotate`）一下一下往侧面压得更深、马尾跟着甩、眨眼；发呆时叉腰打个长哈欠、头往后仰；工作时手臂绕肩膀转两下点屏幕再划一下，眼睛跟着；完成时竖着的大拇指往前顶两下、上身轻轻一弹。`CHAR=ruby pack_sheets.py` 打包（画框 `CROP (236, 10, 776, 1014)`），`preview.py` 出帧条检查。
+- **骨骼与动画**：autorig（关 IK；腿和短裤给 `pelvis`；拉伸的双臂、叉腰的手臂和平板挂躯干；竖拇指和点平板的手臂给 `hand` 侧 `r`）→ `art/ruby/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：拉伸时上身绕腰（`pivot_rotate`）一下一下往侧面压得更深、马尾跟着甩、眨眼；发呆动画见「发呆动作」；工作时手臂绕肩膀转两下点屏幕再划一下，眼睛跟着；完成时竖着的大拇指往前顶两下、上身轻轻一弹。`CHAR=ruby pack_sheets.py` 打包（画框 `CROP (236, 10, 776, 1014)`），`preview.py` 出帧条检查。
 
 Nova 的素材在 `art/nova/`（工程在 `/mnt/e/rig_projects/nova/<pose>/`，副本在 `art/nova/rig/`）。原图 `images/Nova.png` 本来就是透明底，盘腿坐着握手柄打游戏，正好坐在电视前的粉色懒人沙发上（`scene` x 978 / y 378 / width 420）。
 - **底图**：`make_alpha.py` 裁到人物左右各留 40px、顶部加 150px 留白（打哈欠时举起的拳头会超出原图），生成透明底 / 白底两版，不用 BiRefNet。
-- **姿势**：`make_edit.py` 改出 bored（闭眼打哈欠、右手握拳举过头顶、左手拿着手柄放在腿上，种子 11）/ working（双手拿手机低头查东西，没有手柄，种子 33）/ done（眨眼笑、右手比 V、左手拿手柄，种子 11）；提示词里写明盘腿坐姿、袜子、紫色眼睛不变。`align.py` 按交叉的双腿对齐回原图画框（IoU 0.94–0.98）。
+- **姿势**：`make_edit.py` 改出 working（双手拿手机低头查东西，没有手柄，种子 33）/ done（眨眼笑、右手比 V、左手拿手柄，种子 11）；提示词里写明盘腿坐姿、袜子、紫色眼睛不变。`align.py` 按交叉的双腿对齐回原图画框（IoU 0.94–0.98）。
 - **分层**：`run_st.sh` → `build_layers.sh`。会动的手臂 See-through 本来就拆成单独图层（bored / done 的 `arm_r`），不用 `split_layer.py`；腿和袜子在 `skirt` 层，短裤在 `skirt2`。
-- **骨骼与动画**：autorig（关 IK；`skirt` / `skirt2` / `feet` 给 `pelvis`；手臂、手柄、手机挂躯干；举起的拳头和比 V 的手臂给 `hand` 侧 `r`）→ `art/nova/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：打游戏时上身绕腰（`pivot_rotate`）跟着游戏左右闪躲、连按时上身一颠、眼睛左右瞟、张嘴欢呼；发呆时举着的拳头绕肩膀摇、长长打个哈欠；工作时看手机，眼睛一行一行往下扫、轻轻点头；完成时比 V 的手绕肘部往前顶两下、歪头笑。`CHAR=nova pack_sheets.py` 打包（画框 `CROP (116, 4, 900, 1016)`），`preview.py` 出帧条检查，`make_avatar.py` 生成头像。
+- **骨骼与动画**：autorig（关 IK；`skirt` / `skirt2` / `feet` 给 `pelvis`；手臂、手柄、手机挂躯干；举起的拳头和比 V 的手臂给 `hand` 侧 `r`）→ `art/nova/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：打游戏时上身绕腰（`pivot_rotate`）跟着游戏左右闪躲、连按时上身一颠、眼睛左右瞟、张嘴欢呼；发呆动画见「发呆动作」；工作时看手机，眼睛一行一行往下扫、轻轻点头；完成时比 V 的手绕肘部往前顶两下、歪头笑。`CHAR=nova pack_sheets.py` 打包（画框 `CROP (116, 4, 900, 1016)`），`preview.py` 出帧条检查，`make_avatar.py` 生成头像。
+
+### 发呆动作
+
+闲置一段时间后，每位角色做的是自己的小动作（以前全都是打哈欠）。这个姿势在 app 里仍然叫 `bored`，素材统一叫 `idle`：
+
+| 角色 | 动作 | 会动的部分 |
+|---|---|---|
+| Iris | 书合上放在膝盖上，托着腮仰头发呆 | 头绕托腮的手转一点点，眼睛往上、往两边飘，眉毛轻抬，慢慢眨眼 |
+| Poppy | 噘着嘴，用画笔轻敲嘴唇 | 握笔的拳头 + 画笔（`split_layer.py` 切成 `brush`，放在最上层）绕手腕敲两下、停一下、再敲三下；噘嘴、眼睛瞟来瞟去 |
+| Claire | 双手捧着咖啡杯闭眼闻香，报告放在腿上 | 深吸一口气（胸口起伏）、上身微微前倾抿一口、满足地点头 |
+| Melody | 睁眼哼歌，竖起食指在空中打拍子 | 竖食指的手（袖口以上切成 `hand_r`）按 90 BPM 左右摆，头跟着晃，跷着的脚每拍点一下 |
+| Ruby | 一手叉腰，仰头喝运动水壶 | 头绕脖子往后仰两口，拿水壶的手臂（`arm_r` + 水壶 `prop` 都给 `hand` 角色）绕肩膀跟着转，转得少一点，水壶始终贴着嘴 |
+| Nova | 抱着手柄吹泡泡糖 | 泡泡慢慢吹大、啪地一下破掉、重新开始（`pivot_scale` 绕嘴角缩放） |
+
+- **流程**：`<角色>/make_edit.py` 用白底原图改出姿势（提示词在 `workflows/edit_idle_<种子>.json` 的 459 号节点；Iris 用 `art/make_edit.py`，工作流在 `art/workflows/`）→ `align.py` 按腿部对齐回原图画框（Iris、Poppy 没有自己的 `align.py`，用通用的 `art/tools/align_pose.py <白底原图> <改好的图> <输出> <不动部分的起始高度比例>`）→ `workflows/st_idle.json` 跑 See-through → `build_psd.py`（`WHITE_INSIDE=1`；Poppy 加 `SPLIT=prop:stool:570`）→ autorig（关 IK）→ `art/idle_anims.py`（文件开头加一行 `CHAR = '<角色>'`，对 `/mnt/e/rig_projects/<角色>/idle/idle.rigby` 跑 `run_script`，生成名为 `bored` 的动画）→ `export_sprite_sheet`（12fps、scale 0.6，`name: bored`）→ `CHAR=<角色> pack_sheets.py bored`。
+- **Claire**：「看手表」试了 4 个种子，模型都画成托腮看报告，所以改成捧咖啡杯。
+- **Nova 的泡泡**：See-through 会把半透明的泡泡撕成好几块，分到脸、头发等图层里。所以先让 Qwen 把泡泡去掉（`edit_idle_nobubble.json`，闭着嘴嚼口香糖），不过这张图人物外围多了一圈白描边，所以只把泡泡那一圈（圆再外扩 8px，羽化）的像素贴回原图，得到 `src/omalr_nova_idle_base.png`，用它拆图层；再用 `art/nova/add_bubble.py` 从带泡泡的图里按拟合的圆把泡泡抠出来，作为最上层的 `bubble` 加进 PSD。autorig 给它 `nose` 角色（单独一根挂在头上的骨骼 `nose`，缩放时不会带上别的图层）。
