@@ -57,7 +57,7 @@ export function CharacterSprite({ character }: { character: Character }) {
   const lastPoke = useRef(Date.now());
   const isOpen = state.openCharacterId === character.id;
 
-  // Idle → bored after a while; bored → back to reading after a stretch/yawn.
+  // Idle → bored after a while (each character has her own idle action); bored → back to reading after ~18s.
   useEffect(() => {
     if (base !== "reading" || isOpen) {
       setBored(false);
