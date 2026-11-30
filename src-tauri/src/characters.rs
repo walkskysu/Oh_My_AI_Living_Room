@@ -272,6 +272,11 @@ mod tests {
         let names: Vec<_> = ruby.skills.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["healthy-cooking", "nutrition-analysis", "sports-coach"]);
         assert!(ruby.allowed_tools.iter().any(|t| t.contains("nutrition-analysis/nutrition.py")));
+        let nova = all.iter().find(|c| c.id == "nova").expect("nova");
+        let names: Vec<_> = nova.skills.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["game-advisor", "travel-planner"]);
+        assert!(nova.allowed_tools.iter().any(|t| t.contains("game-advisor/games.py")));
+        assert!(nova.allowed_tools.iter().any(|t| t.contains("travel-planner/travel.py")));
     }
 
     #[test]
