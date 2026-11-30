@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Character } from "../types";
 
 const VOLUME = 0.35;
+/** Played while no character is selected (the room itself). */
+const ROOM_BGM = "/bgm/living-room.mp3";
 const FADE_MS = 900;
 const MUTE_KEY = "living-room.bgm.muted";
 
@@ -34,52 +36,54 @@ function fade(el: HTMLAudioElement, to: number, done?: () => void) {
 }
 
 /**
- * Background music: selecting a character crossfades to her `bgm` track (looped). The
- * track keeps playing after her chat closes, until another character is picked. Music
- * played from a chat audio card ducks the BGM until it pauses. Mute is remembered.
+ * Background music: the room has its own track while nobody is selected; selecting a
+ * character crossfades to her `bgm` track, and closing her chat crossfades back. All
+ * tracks loop. Music played from a chat audio card ducks the BGM until it pauses.
+ * Mute is remembered.
  */
 export function BgmPlayer({ character }: { character: Character | undefined }) {
   const [muted, setMuted] = useState(readMuted);
   const current = useRef<HTMLAudioElement | null>(null);
-  const [src, setSrc] = useState<string | null>(null);
+  const src = character ? character.bgm || ROOM_BGM : ROOM_BGM;
   const ducked = useRef(false);
   const target = () => (muted || ducked.current ? 0 : VOLUME);
   const targetRef = useRef(target);
   targetRef.current = target;
+  const targetMuted = useRef(muted);
+  targetMuted.current = muted;
 
-  // Pick up the selected character's track (closing the chat keeps the last one).
-  useEffect(() => {
-    if (character?.bgm) setSrc(character.bgm);
-  }, [character?.id, character?.bgm]);
+  // One element per track, so going back to a track (e.g. the room's after a chat
+  // closes) resumes it where it was instead of starting over.
+  const tracks = useRef(new Map<string, HTMLAudioElement>());
 
   // Crossfade to a new track.
   useEffect(() => {
-    if (!src) return;
     const old = current.current;
     if (old && old.dataset.src === src) return;
-    const el = new Audio(src);
-    el.dataset.src = src;
-    el.dataset.bgm = "1";
-    el.loop = true;
-    el.volume = 0;
+    let el = tracks.current.get(src);
+    if (!el) {
+      el = new Audio(src);
+      el.dataset.src = src;
+      el.dataset.bgm = "1";
+      el.loop = true;
+      el.volume = 0;
+      tracks.current.set(src, el);
+    }
     current.current = el;
-    const start = () =>
-      el.play().then(
+    const start = (): Promise<void> =>
+      el!.play().then(
         // Still loading when another character was picked: stay silent.
-        () => (current.current === el ? fade(el, targetRef.current()) : el.pause()),
+        () => (current.current === el ? fade(el!, targetRef.current()) : el!.pause()),
         () => {
           // Autoplay blocked: start on the next user gesture.
-          const retry = () => current.current === el && start();
+          const retry = () => {
+            if (current.current === el && !targetMuted.current) start();
+          };
           window.addEventListener("pointerdown", retry, { once: true });
         },
       );
     if (!muted) start();
-    if (old)
-      fade(old, 0, () => {
-        old.pause();
-        old.removeAttribute("src"); // free the decoded track
-        old.load();
-      });
+    if (old) fade(old, 0, () => old.pause());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
@@ -124,7 +128,7 @@ export function BgmPlayer({ character }: { character: Character | undefined }) {
   }, []);
 
   // Stop everything on unmount.
-  useEffect(() => () => current.current?.pause(), []);
+  useEffect(() => () => tracks.current.forEach((t) => t.pause()), []);
 
   return (
     <button
