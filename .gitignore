@@ -14,3 +14,6 @@ __pycache__/
 art/melody/gen
 art/melody/layers
 art/melody/src/_*
+art/ruby/gen
+art/ruby/layers
+art/ruby/src/_*
