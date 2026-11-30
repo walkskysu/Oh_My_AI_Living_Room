@@ -23,7 +23,7 @@
     "color": "#8e6bb8",
     "soft": "#efe6f7"
   },
-  "boredAfterSec": 45,
+  "boredAfterSec": 60,
   "bgm": "/characters/iris/bgm.mp3",
   "scene": {
     "x": 381,

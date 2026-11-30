@@ -29,7 +29,7 @@
     "color": "#4a5bb5",
     "soft": "#e8ebf8"
   },
-  "boredAfterSec": 55,
+  "boredAfterSec": 110,
   "bgm": "/characters/claire/bgm.mp3",
   "scene": {
     "x": 1160,
