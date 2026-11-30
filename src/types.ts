@@ -26,6 +26,8 @@ export interface Character {
   agent: AgentConfig;
   theme: { color?: string; soft?: string };
   boredAfterSec?: number;
+  /** Background music that starts when she is selected, e.g. "/characters/iris/bgm.mp3". */
+  bgm?: string | null;
   scene: {
     x: number;
     y: number;
