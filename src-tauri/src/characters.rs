@@ -268,6 +268,10 @@ mod tests {
         let names: Vec<_> = melody.skills.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["music-composing"]);
         assert!(melody.allowed_tools.iter().any(|t| t.contains("music-composing/music.py")));
+        let ruby = all.iter().find(|c| c.id == "ruby").expect("ruby");
+        let names: Vec<_> = ruby.skills.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["healthy-cooking", "nutrition-analysis", "sports-coach"]);
+        assert!(ruby.allowed_tools.iter().any(|t| t.contains("nutrition-analysis/nutrition.py")));
     }
 
     #[test]

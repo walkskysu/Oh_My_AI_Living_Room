@@ -2,7 +2,7 @@
 
 一个温馨的「AI 客厅」桌面程序：客厅里住着几位角色，每位角色背后都是一个 CLI coding agent（Claude Code / Codex / DeepSeek Harness），有自己的人设、专长和 skills。点角色就能聊天或交代任务；她们在无聊、工作中、完成时会有不同的动画。
 
-第一版（v0.1）：Tauri 2 + React，已实现角色 **Iris（艾莉丝）**（阅读与写作）、**Poppy（波比）**（画图、改图、反推提示词、拆图层）、**Claire（克莱尔）**（财经与股票技术分析）和 **Melody（美乐蒂）**（作曲、给歌词谱曲、纯音乐），支持 Claude Code、Codex 与 DeepSeek Harness 三种 harness，所有对话存进 SQLite。
+第一版（v0.1）：Tauri 2 + React，已实现角色 **Iris（艾莉丝）**（阅读与写作）、**Poppy（波比）**（画图、改图、反推提示词、拆图层）、**Claire（克莱尔）**（财经与股票技术分析）、**Melody（美乐蒂）**（作曲、给歌词谱曲、纯音乐）和 **Ruby（露比）**（运动与体育、食物照片营养分析、健康做菜），支持 Claude Code、Codex 与 DeepSeek Harness 三种 harness，所有对话存进 SQLite。
 
 ## 运行
 
@@ -95,6 +95,19 @@ Windows 下数据（对话库、设置、角色工作目录）在 `%APPDATA%\ohm
 - 接入 Suno 后同样以 App 参数实测「写一首一分钟左右的温柔中文小歌，关于冬天早上的热可可」：account-usage → 写 style / lyrics → audio-create（2 首）→ audio-wait → 两次 audio-download（同时下载时撞到一次 `rate_limited`，技能里已改为逐首下载）→ `music.py fetch`，得到 59.6 秒和 59.9 秒两首 mp3，用时约 54 秒，花费 10 积分和 2 个下载额度，无权限拒绝。
 - 测试：`LR_CHAR=melody LR_PROMPT='…' cargo test --lib claude_live -- --ignored --nocapture`（在 `src-tauri/`）用和 App 完全相同的代码路径（工作目录准备、persona、`--allowedTools`、`COMFYUI_URL`）跑一次 Claude Code；`dsh_live` 同理跑 DeepSeek Harness。
 
+## Ruby 的运动与营养能力
+
+| 技能 | 内容 |
+|---|---|
+| `nutrition-analysis` | `nutrition.py`（纯标准库）：内置约 90 种常见食物和家常菜每 100g 的热量、蛋白质、脂肪、碳水、膳食纤维、钠（取自中国食物成分表和 USDA FoodData Central 的常见值）。`lookup` 查表（含别名，如 西红柿 → 番茄）；`calc "米饭 180g" "宫保鸡丁 220g" "鸡蛋 x2"` 算合计、供能比和可直接贴进回复的 Markdown 表，表里没有的食物可以自带每 100g 数值（`"牛肉丸 100g =200/12/14/6"`），按相近条目计算时给出 `warnings`；`needs` 用 Mifflin-St Jeor 算 BMI、基础代谢、每日消耗和减脂 / 维持 / 增肌的目标热量与三大营养素；`describe --image` 调 ComfyUI 的 Qwen3-VL（`QWenVL_desc_image_prompt` 工作流，带营养师视角的提问）列出照片里的食物、做法和估计克数，给看不到图片的 harness 用 |
+| `sports-coach` | 训练计划（每周安排、组数次数、强度、渐进）、动作要领、热身拉伸与损伤处理原则、装备选择；比分赛程等时效信息必须联网查 |
+| `healthy-cooking` | 运动前后 / 减脂 / 增肌 / 熬夜 / 感冒 / 生理期 / 控糖等情况适合吃什么，菜谱格式（食材克数、火候、每份营养用 `nutrition.py calc` 算） |
+
+- 看图：Claude Code 直接用 Read 看 `inputs/` 里的照片；DeepSeek Harness 没有视觉能力，`harnessNotes.deepseek` 要求她先跑 `nutrition.py describe` 再估份量计算，不许假装看到图片。
+- `allowedTools` 放行 `nutrition.py`（`python` / `python3` / `py`）和 `WebSearch` / `WebFetch`。
+- 营养数字一律写「约」并说明误差；不做疾病诊断，不推荐低于基础代谢的节食。
+- 已在 Linux（WSL2）用 `claude_live` / `dsh_live`（和 App 相同的代码路径）实测两种请求，Claude Code 和 DeepSeek Harness 均无权限拒绝：「26 岁女生 163cm 52kg 每周跑 3 次想减脂，一天吃多少 + 一道跑后菜」（两边都调用 `needs` 和 `calc`，约 35 / 55 秒）；拖入一张午饭照片（番茄炒蛋、蒜炒西兰花、米饭、可乐）问热量（Claude Code 直接看图，约 830 kcal，约 45 秒；DeepSeek 先 `describe` 识图再计算，约 660 kcal，约 60 秒，回复里说明了是借助 Qwen3-VL 识别的）。两边估的份量不同，所以总数差了 20% 左右，都在说明的误差范围内。
+
 ## Agent harness 适配（`src-tauri/src/agent.rs`）
 
 | | Claude Code | Codex | DeepSeek Harness |
@@ -149,3 +162,9 @@ Melody 的素材在 `art/melody/`（工程在 `/mnt/e/rig_projects/melody/<pose>
 - **姿势**：`make_edit.py` 改出 bored（伸懒腰打哈欠，种子 11）/ working（睁眼低头，在五线谱本上用铅笔写，种子 33）/ done（睁开淡紫色眼睛挥手，种子 11）；原图闭着眼，提示词里要写明眼睛颜色。`align.py` 按腿部轮廓对齐回原图画框。
 - **分层**：`run_st.sh` 跑 See-through → `build_layers.sh` 一步完成：`build_psd.py`（白底姿势加 `WHITE_INSIDE=1`：画面内部的白色——五线谱本、袜子——也按原画重新上色，否则会留着 See-through 猜的紫色，变成本子上的斑点），再用 `split_layer.py` 切出会动的部分：四个姿势都把跷着的那条腿的小腿 + 袜子切成 `shin_l`（放在腿层下面、`PAD=6` 伸进大腿下，绕膝盖转时不露缝），bored 切出举起的手臂、working 切出握铅笔的手（`KEEP=skin`，铅笔尾端在卫衣层里，单独补进去）、done 切出袖口以上挥动的手（`PAD=10` 伸进袖口）。
 - **骨骼与动画**：autorig（关 IK；耳机 `ribbon` 给 `ear` 角色，跟着头走；手臂、本子挂躯干；腿和袜子挂 hip；`shin_l` 给 `shin`，切出来的手给 `hand` 侧 `r`）→ `art/melody/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：听歌时闭着眼随 90 BPM 的节拍左右晃头、跷着的脚每拍点一下；发呆时举着的手臂摇晃、长长打个哈欠；工作时铅笔沿着五线谱一小段一小段地写、眼睛跟着；完成时张开手掌挥手、歪头笑。`CHAR=melody pack_sheets.py` 打包（画框 `CROP (186, 0, 838, 1024)`），`preview.py` 出帧条检查。
+
+Ruby 的素材在 `art/ruby/`（工程在 `/mnt/e/rig_projects/ruby/<pose>/`，副本在 `art/ruby/rig/`）。原图 `images/Ruby.png` 是赤脚站着、双手举过头顶做侧向拉伸的姿势，正好站在客厅右侧的绿色瑜伽垫上（`scene` x 1330 / y 150 / width 250）。
+- **去背景**：`workflows/rmbg.json`（BiRefNet）出遮罩 → `make_alpha.py` 收紧遮罩去掉暗色光晕（双手已经到画面顶端，不用加留白）。
+- **姿势**：`make_edit.py` 改出 bored（双手叉腰打哈欠，种子 11）/ working（低头看左手的平板，右手食指点屏幕，种子 44；提示词里要写明双脚和原图一样分开站，否则会并拢）/ done（一手叉腰、一手竖大拇指眨眼，种子 11）；`align.py` 按腿部轮廓对齐回原图画框。连着跑 Qwen 编辑和 See-through 会把 ComfyUI 的内存撑爆，`run_edits.sh` / `run_st.sh` 每次先调 `/free` 卸载模型。
+- **分层**：`build_layers.sh`。会动的部分 See-through 本来就拆成单独图层（拉伸的双臂 `arms`、竖拇指的 `arm_r`、点平板的 `arm_r`），不用 `split_layer.py`；working 把 `arm_r` 移到平板 `prop` 上面，手指点下去时不会钻到平板后面。
+- **骨骼与动画**：autorig（关 IK；腿和短裤给 `pelvis`；拉伸的双臂、叉腰的手臂和平板挂躯干；竖拇指和点平板的手臂给 `hand` 侧 `r`）→ `art/ruby/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：拉伸时上身绕腰（`pivot_rotate`）一下一下往侧面压得更深、马尾跟着甩、眨眼；发呆时叉腰打个长哈欠、头往后仰；工作时手臂绕肩膀转两下点屏幕再划一下，眼睛跟着；完成时竖着的大拇指往前顶两下、上身轻轻一弹。`CHAR=ruby pack_sheets.py` 打包（画框 `CROP (236, 10, 776, 1014)`），`preview.py` 出帧条检查。

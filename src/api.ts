@@ -76,11 +76,13 @@ async function mockApi(): Promise<Api> {
   const poppy = (await import("../characters/poppy/character.json")).default as any;
   const claire = (await import("../characters/claire/character.json")).default as any;
   const melody = (await import("../characters/melody/character.json")).default as any;
+  const ruby = (await import("../characters/ruby/character.json")).default as any;
   const characters = [
     { ...iris, skills: [{ name: "reading-notes", description: "读书笔记" }, { name: "writing-polish", description: "润色" }] },
     { ...poppy, skills: [{ name: "painting", description: "画图、改图、拆图层" }, { name: "image-prompt-reverse", description: "反推提示词" }] },
     { ...claire, skills: [{ name: "financial-analysis", description: "财务分析与经济学" }, { name: "stock-analysis", description: "个股技术分析" }] },
     { ...melody, skills: [{ name: "music-composing", description: "作曲、谱曲、纯音乐" }] },
+    { ...ruby, skills: [{ name: "healthy-cooking", description: "吃什么、健康菜谱" }, { name: "nutrition-analysis", description: "食物照片营养分析" }, { name: "sports-coach", description: "运动与训练计划" }] },
   ];
   const convs: Conversation[] = [];
   const msgs: Record<string, Message[]> = {};
