@@ -2,7 +2,7 @@
 
 一个温馨的「AI 客厅」桌面程序：客厅里住着几位角色，每位角色背后都是一个 CLI coding agent（Claude Code / Codex / DeepSeek Harness），有自己的人设、专长和 skills。点角色就能聊天或交代任务；她们在无聊、工作中、完成时会有不同的动画。
 
-第一版（v0.1）：Tauri 2 + React，已实现角色 **Iris（艾莉丝）**（阅读与写作）、**Poppy（波比）**（画图、改图、反推提示词、拆图层）、**Claire（克莱尔）**（财经与股票技术分析）、**Melody（美乐蒂）**（作曲、给歌词谱曲、纯音乐）和 **Ruby（露比）**（运动与体育、食物照片营养分析、健康做菜），支持 Claude Code、Codex 与 DeepSeek Harness 三种 harness，所有对话存进 SQLite。
+第一版（v0.1）：Tauri 2 + React，已实现角色 **Iris（艾莉丝）**（阅读与写作）、**Poppy（波比）**（画图、改图、反推提示词、拆图层）、**Claire（克莱尔）**（财经与股票技术分析）、**Melody（美乐蒂）**（作曲、给歌词谱曲、纯音乐）、**Ruby（露比）**（运动与体育、食物照片营养分析、健康做菜）和 **Nova（诺瓦）**（电玩游戏推荐与攻略、旅游行程规划），支持 Claude Code、Codex 与 DeepSeek Harness 三种 harness，所有对话存进 SQLite。
 
 ## 运行
 
@@ -108,6 +108,17 @@ Windows 下数据（对话库、设置、角色工作目录）在 `%APPDATA%\ohm
 - 营养数字一律写「约」并说明误差；不做疾病诊断，不推荐低于基础代谢的节食。
 - 已在 Linux（WSL2）用 `claude_live` / `dsh_live`（和 App 相同的代码路径）实测两种请求，Claude Code 和 DeepSeek Harness 均无权限拒绝：「26 岁女生 163cm 52kg 每周跑 3 次想减脂，一天吃多少 + 一道跑后菜」（两边都调用 `needs` 和 `calc`，约 35 / 55 秒）；拖入一张午饭照片（番茄炒蛋、蒜炒西兰花、米饭、可乐）问热量（Claude Code 直接看图，约 830 kcal，约 45 秒；DeepSeek 先 `describe` 识图再计算，约 660 kcal，约 60 秒，回复里说明了是借助 Qwen3-VL 识别的）。两边估的份量不同，所以总数差了 20% 左右，都在说明的误差范围内。
 
+## Nova 的电玩与旅游能力
+
+| 技能 | 内容 |
+|---|---|
+| `game-advisor` | `games.py`（纯标准库）查 Steam 商店：`search <名字>`（appid、现价、原价、平台）、`info <appid 或名字>`（价格 / 折扣、发售日、类型、Metacritic、Steam 推荐数、是否有简体中文、最低配置）、`deals`（当前特惠 / 热销 / 新品），`--cc` 换商店区。游戏推荐（先看平台、喜好、和谁玩、预算，混搭神作和小众作）、值不值得买、攻略配装（具体数值和位置联网查、默认不剧透）、主机和配置选购；主机平台价格、史低、新闻用 WebSearch。需要年龄验证的游戏 Steam 不返回详情，改用网页搜索 |
+| `travel-planner` | `travel.py`（纯标准库，Open-Meteo + open.er-api，不用 key）：`place`（国家、时区、经纬度）、`weather <地点> --start --end`（16 天内是预报，更远的日期用过去 3 年同日的实际天气）、`fx`（汇率）、`budget`（`"酒店 600*4" "JR Pass 50000 JPY *2"`，自动换算合计、人均和 Markdown 表）。行程按区域排、少走回头路，签证 / 门票 / 开放时间 / 交通票一律联网查并写明日期 |
+
+- `allowedTools` 放行 `games.py`、`travel.py`（`python` / `python3` / `py`）和 `WebSearch` / `WebFetch`。
+- DeepSeek Harness 看不到图片，`harnessNotes.deepseek` 要求她如实说明、请主人用文字描述截图。
+- 已在 Linux（WSL2）用 `claude_live` / `dsh_live`（和 App 相同的代码路径）实测，均无权限拒绝：Claude Code 问「黑神话：悟空现在值得买吗？Steam 上多少钱？再推荐 3 款 Switch 双人游戏」（`games.py info` 查到 ¥268、简体中文、推荐数，WebSearch 查史低和双人游戏，约 45 秒）；DeepSeek Harness 排「12 月 10–14 日两人从上海去京都 5 天、预算一万」（`place` / `weather` / `fx` / `budget` 全部用上，联网查签证、门票、交通票，写出 `outputs/行程-京都-5天.md`，约 2 分 10 秒）。
+
 ## Agent harness 适配（`src-tauri/src/agent.rs`）
 
 | | Claude Code | Codex | DeepSeek Harness |
@@ -168,3 +179,9 @@ Ruby 的素材在 `art/ruby/`（工程在 `/mnt/e/rig_projects/ruby/<pose>/`，�
 - **姿势**：`make_edit.py` 改出 bored（双手叉腰打哈欠，种子 11）/ working（低头看左手的平板，右手食指点屏幕，种子 44；提示词里要写明双脚和原图一样分开站，否则会并拢）/ done（一手叉腰、一手竖大拇指眨眼，种子 11）；`align.py` 按腿部轮廓对齐回原图画框。连着跑 Qwen 编辑和 See-through 会把 ComfyUI 的内存撑爆，`run_edits.sh` / `run_st.sh` 每次先调 `/free` 卸载模型。
 - **分层**：`build_layers.sh`。会动的部分 See-through 本来就拆成单独图层（拉伸的双臂 `arms`、竖拇指的 `arm_r`、点平板的 `arm_r`），不用 `split_layer.py`；working 把 `arm_r` 移到平板 `prop` 上面，手指点下去时不会钻到平板后面。
 - **骨骼与动画**：autorig（关 IK；腿和短裤给 `pelvis`；拉伸的双臂、叉腰的手臂和平板挂躯干；竖拇指和点平板的手臂给 `hand` 侧 `r`）→ `art/ruby/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：拉伸时上身绕腰（`pivot_rotate`）一下一下往侧面压得更深、马尾跟着甩、眨眼；发呆时叉腰打个长哈欠、头往后仰；工作时手臂绕肩膀转两下点屏幕再划一下，眼睛跟着；完成时竖着的大拇指往前顶两下、上身轻轻一弹。`CHAR=ruby pack_sheets.py` 打包（画框 `CROP (236, 10, 776, 1014)`），`preview.py` 出帧条检查。
+
+Nova 的素材在 `art/nova/`（工程在 `/mnt/e/rig_projects/nova/<pose>/`，副本在 `art/nova/rig/`）。原图 `images/Nova.png` 本来就是透明底，盘腿坐着握手柄打游戏，正好坐在电视前的粉色懒人沙发上（`scene` x 978 / y 378 / width 420）。
+- **底图**：`make_alpha.py` 裁到人物左右各留 40px、顶部加 150px 留白（打哈欠时举起的拳头会超出原图），生成透明底 / 白底两版，不用 BiRefNet。
+- **姿势**：`make_edit.py` 改出 bored（闭眼打哈欠、右手握拳举过头顶、左手拿着手柄放在腿上，种子 11）/ working（双手拿手机低头查东西，没有手柄，种子 33）/ done（眨眼笑、右手比 V、左手拿手柄，种子 11）；提示词里写明盘腿坐姿、袜子、紫色眼睛不变。`align.py` 按交叉的双腿对齐回原图画框（IoU 0.94–0.98）。
+- **分层**：`run_st.sh` → `build_layers.sh`。会动的手臂 See-through 本来就拆成单独图层（bored / done 的 `arm_r`），不用 `split_layer.py`；腿和袜子在 `skirt` 层，短裤在 `skirt2`。
+- **骨骼与动画**：autorig（关 IK；`skirt` / `skirt2` / `feet` 给 `pelvis`；手臂、手柄、手机挂躯干；举起的拳头和比 V 的手臂给 `hand` 侧 `r`）→ `art/nova/anims.py`（`POSE = 'reading' | 'bored' | 'working' | 'done'`）：打游戏时上身绕腰（`pivot_rotate`）跟着游戏左右闪躲、连按时上身一颠、眼睛左右瞟、张嘴欢呼；发呆时举着的拳头绕肩膀摇、长长打个哈欠；工作时看手机，眼睛一行一行往下扫、轻轻点头；完成时比 V 的手绕肘部往前顶两下、歪头笑。`CHAR=nova pack_sheets.py` 打包（画框 `CROP (116, 4, 900, 1016)`），`preview.py` 出帧条检查，`make_avatar.py` 生成头像。

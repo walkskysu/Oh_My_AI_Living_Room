@@ -17,3 +17,6 @@ art/melody/src/_*
 art/ruby/gen
 art/ruby/layers
 art/ruby/src/_*
+art/nova/gen
+art/nova/layers
+art/nova/src/_*
