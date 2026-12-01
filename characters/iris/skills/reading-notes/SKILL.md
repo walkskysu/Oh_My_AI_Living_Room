@@ -17,9 +17,28 @@ description: 把长文、文档、网页、PDF 或一本书整理成结构化读
    - 细节与证据：保留关键数字、人名、出处
    - 金句摘录：「……」
    - Iris 的读后感：两三句真诚的个人看法，以及可能的疑问或值得延伸阅读的方向
-4. **输出为 PDF**：
-   1. 复制本目录的 `template.html`（即 `.claude/skills/reading-notes/template.html`），把 `{{…}}` 占位处换成笔记内容（列表项按需增减，正文里的 `<`、`>`、`&` 要转义），保存为 `outputs/读书笔记-<标题>.html`。
-   2. 运行 `python .claude/skills/reading-notes/to_pdf.py "outputs/读书笔记-<标题>.html" "outputs/读书笔记-<标题>.pdf"`（Windows 上 `python` 不可用时试 `py`，其他系统试 `python3`）。脚本会用本机的 Edge / Chrome 无头打印成 A4 PDF。
-   3. 若脚本不可用，直接调用浏览器：`msedge --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="<绝对路径>.pdf" "file:///<绝对路径>.html"`（或 chrome / chromium）。
-   4. 确认 PDF 已生成后删除中间的 `.html` 文件。实在无法生成 PDF 时，保留 HTML 并如实告诉主人原因。
-5. 回复主人时：先给一句话结论 + 3 条以内要点，再告诉主人 PDF 文件路径（如 `outputs/读书笔记-<标题>.pdf`，写实际文件名）。
+4. **保存为 Markdown**：写成 `outputs/读书笔记-<标题>.md`（客厅里点文件卡片就能直接阅读，带目录），格式如下：
+
+   ```markdown
+   # 读书笔记 · <标题>
+
+   > <一句话概括>
+
+   **原文**：<书名 / 作者 / 链接> · **整理**：Iris · <日期>
+
+   ## 核心要点
+   1. ……
+
+   ## 细节与证据
+   - ……（保留关键数字、人名、出处）
+
+   ## 金句摘录
+   > 「……」
+
+   ## Iris 的读后感
+   两三句真诚的个人看法，以及可能的疑问或值得延伸阅读的方向。
+   ```
+
+   用二级标题分节（阅读器按标题生成目录）；数据多时可以用表格。
+5. **只有主人明确要 PDF 时**才另外导出：复制本目录的 `template.html`（即 `.claude/skills/reading-notes/template.html`），把 `{{…}}` 占位处换成笔记内容（正文里的 `<`、`>`、`&` 要转义），保存为 `outputs/读书笔记-<标题>.html`，再运行 `python .claude/skills/reading-notes/to_pdf.py "outputs/读书笔记-<标题>.html" "outputs/读书笔记-<标题>.pdf"`（Windows 上 `python` 不可用时试 `py`，其他系统试 `python3`；脚本用本机 Edge / Chrome 无头打印 A4）。生成后删掉中间的 `.html`；生成不了就如实说，.md 照常交付。
+6. 回复主人时：一句话结论 + 3 条以内要点，再写出笔记文件路径（如 `outputs/读书笔记-<标题>.md`，写实际文件名）。

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../store";
+import { DocViewer, READABLE } from "./DocViewer";
 
 export interface FileRef {
   path: string;
@@ -137,8 +138,9 @@ function AudioCard({ file, characterId, onOpen }: { file: FileRef; characterId: 
 }
 
 export function FileCards({ files, characterId }: { files: FileRef[]; characterId: string }) {
-  const { api } = useStore();
+  const { api, state } = useStore();
   const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState<FileRef | null>(null);
   // only show cards for files that really exist in her workspace
   const [exists, setExists] = useState<boolean[] | null>(null);
   const key = files.map((f) => f.path).join("\n");
@@ -170,23 +172,36 @@ export function FileCards({ files, characterId }: { files: FileRef[]; characterI
         if (PREVIEWABLE.test(f.name)) return <ImageCard key={f.path} file={f} characterId={characterId} onOpen={() => open(f)} />;
         if (PLAYABLE.test(f.name)) return <AudioCard key={f.path} file={f} characterId={characterId} onOpen={() => open(f)} />;
         const dot = f.name.lastIndexOf(".");
+        // documents open in the in-app reader on a single click
+        const readable = READABLE.test(f.name);
         return (
           <button
             key={f.path}
-            className="file-card"
-            title="双击打开"
-            onDoubleClick={() => open(f)}
-            onKeyDown={(e) => e.key === "Enter" && open(f)}
+            className={`file-card ${readable ? "readable" : ""}`}
+            title={readable ? "点击在应用内阅读" : "双击打开"}
+            onClick={readable ? () => setReading(f) : undefined}
+            onDoubleClick={readable ? undefined : () => open(f)}
+            onKeyDown={readable ? undefined : (e) => e.key === "Enter" && open(f)}
           >
             <span className="file-icon">{fileIcon(f.name)}</span>
             <span className="file-meta">
               <span className="file-title">{f.name.slice(0, dot)}</span>
-              <span className="file-ext">{f.name.slice(dot + 1).toUpperCase()} · 双击打开</span>
+              <span className="file-ext">
+                {f.name.slice(dot + 1).toUpperCase()} · {readable ? "点击阅读" : "双击打开"}
+              </span>
             </span>
           </button>
         );
       })}
       {error && <div className="file-error">{error}</div>}
+      {reading && (
+        <DocViewer
+          file={reading}
+          characterId={characterId}
+          theme={state.characters.find((c) => c.id === characterId)?.theme ?? {}}
+          onClose={() => setReading(null)}
+        />
+      )}
     </div>
   );
 }

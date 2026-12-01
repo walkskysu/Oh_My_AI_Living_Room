@@ -354,6 +354,25 @@ fn read_audio(state: State<'_, AppState>, character_id: String, path: String) ->
     Ok(format!("data:{mime};base64,{}", base64(&data)))
 }
 
+const TEXT_EXTS: &[&str] = &["md", "markdown", "txt"];
+
+/// A Markdown / text file from her workspace, for the in-app reader.
+#[tauri::command]
+fn read_text(state: State<'_, AppState>, character_id: String, path: String) -> Result<String, String> {
+    let p = workspace_file(&state, &character_id, &path)?;
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !TEXT_EXTS.contains(&ext.as_str()) {
+        return Err("不是文本文件".into());
+    }
+    let meta = std::fs::metadata(&p).map_err(err)?;
+    if meta.len() > 5 * 1024 * 1024 {
+        return Err("文件太大，请用系统软件打开".into());
+    }
+    let data = std::fs::read(&p).map_err(err)?;
+    let text = String::from_utf8_lossy(&data);
+    Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string())
+}
+
 /// A file name that is safe to create inside `inputs/`, made unique if it already exists.
 fn unique_input_path(ws: &std::path::Path, name: &str) -> PathBuf {
     let clean: String = name
@@ -923,6 +942,7 @@ pub fn run() {
             existing_files,
             read_image,
             read_audio,
+            read_text,
             import_file,
             save_upload,
             check_comfyui,

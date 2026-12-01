@@ -29,6 +29,8 @@ export interface Api {
   readImage(characterId: string, path: string): Promise<string>;
   /** Audio in her workspace as a data: URL (in-chat player). */
   readAudio(characterId: string, path: string): Promise<string>;
+  /** Markdown / text file in her workspace (in-app reader). */
+  readText(characterId: string, path: string): Promise<string>;
   /** Copy a dropped file into her workspace; returns e.g. `inputs/foo.png`. */
   importFile(characterId: string, path: string): Promise<string>;
   /** Save pasted bytes into her workspace; returns e.g. `inputs/paste.png`. */
@@ -61,6 +63,7 @@ async function tauriApi(): Promise<Api> {
     cancelRun: (characterId) => invoke("cancel_run", { characterId }),
     readImage: (characterId, path) => invoke("read_image", { characterId, path }),
     readAudio: (characterId, path) => invoke("read_audio", { characterId, path }),
+    readText: (characterId, path) => invoke("read_text", { characterId, path }),
     importFile: (characterId, path) => invoke("import_file", { characterId, path }),
     saveUpload: (characterId, name, data) => invoke("save_upload", { characterId, name, data: Array.from(data) }),
     checkComfyui: (url) => invoke("check_comfyui", { url: url ?? null }),
@@ -138,6 +141,10 @@ async function mockApi(): Promise<Api> {
       for (let i = 0; i < n; i++) buf.setInt16(44 + i * 2, Math.sin((i / rate) * 2 * Math.PI * [523, 659, 784][Math.floor((i / n) * 3)]) * 6000 * (1 - (i % (n / 3)) / (n / 3)), true);
       return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
     },
+    readText: async (_c, path) =>
+      path.endsWith(".txt")
+        ? "纯文本预览\n第二行"
+        : `# ${path.split(/[\\/]/).pop()}\n\n浏览器预览模式下的示例文档。\n\n## 一、结论\n\n**可以考虑买入**，但别追高。\n\n| 指标 | 数值 |\n|---|---|\n| 收盘 | 182.3 |\n| MA20 | 176.8 |\n\n## 二、依据\n\n- 均线多头排列\n- 量能温和放大\n\n> 以上为基于历史数据的分析，不构成投资建议。\n\n## 三、关键价位\n\n1. 支撑 175\n2. 压力 190\n\n![走势图](chart.png)\n\n[另一份笔记](笔记.md)\n`,
     importFile: async (_c, path) => `inputs/${path.split(/[\\/]/).pop()}`,
     saveUpload: async (_c, name) => `inputs/${name}`,
     checkComfyui: async (url) => ({ url: url || "http://127.0.0.1:8188", ok: false, detail: "浏览器预览模式无法检测" }),
@@ -156,7 +163,8 @@ async function mockApi(): Promise<Api> {
       setTimeout(() => statusCbs.forEach((f) => f({ ...base, status: "running", worked: false, ok: true })), 10);
       if (work) setTimeout(() => statusCbs.forEach((f) => f({ ...base, status: "working", worked: true, ok: true })), 400);
       const song = characterId === "melody";
-      const reply = work && song ? "写好啦！戴上耳机听听～ `outputs/雨天的猫.mp3`" : work ? "好的，这个任务交给我吧！我已经整理好了笔记，保存在 `outputs/读书笔记.pdf`。" : "嗯嗯，我在听哦～这是浏览器预览模式，真正的回复需要在桌面程序里运行。";
+      const report = /报告|md/i.test(text);
+      const reply = report ? "写好了，结论是可以等回调再买，细节都在这里 `outputs/AAPL-分析报告.md`" : work && song ? "写好啦！戴上耳机听听～ `outputs/雨天的猫.mp3`" : work ? "好的，这个任务交给我吧！我已经整理好了笔记，保存在 `outputs/读书笔记.md`。" : "嗯嗯，我在听哦～这是浏览器预览模式，真正的回复需要在桌面程序里运行。";
       let i = 0;
       const tick = setInterval(() => {
         if (i < reply.length) {
@@ -166,7 +174,7 @@ async function mockApi(): Promise<Api> {
         }
         clearInterval(tick);
         if (work) {
-          const t = add(c.id, "tool", "outputs/读书笔记.pdf", { name: "Write", ok: true });
+          const t = add(c.id, "tool", "outputs/读书笔记.md", { name: "Write", ok: true });
           eventCbs.forEach((f) => f({ ...base, event: { kind: "tool", name: "Write", summary: t.content }, message: t }));
         }
         const m = add(c.id, "assistant", reply);
