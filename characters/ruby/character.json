@@ -34,7 +34,7 @@
     "color": "#e0584f",
     "soft": "#fdecea"
   },
-  "boredAfterSec": 45,
+  "boredAfterSec": 50,
   "bgm": "/characters/ruby/bgm.mp3",
   "scene": {
     "x": 1330,

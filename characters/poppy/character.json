@@ -28,7 +28,7 @@
     "color": "#e07a95",
     "soft": "#fde8ee"
   },
-  "boredAfterSec": 50,
+  "boredAfterSec": 40,
   "bgm": "/characters/poppy/bgm.mp3",
   "scene": {
     "x": 4,

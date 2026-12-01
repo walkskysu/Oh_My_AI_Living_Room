@@ -37,7 +37,7 @@
     "color": "#b06fc4",
     "soft": "#f6eaf9"
   },
-  "boredAfterSec": 50,
+  "boredAfterSec": 75,
   "bgm": "/characters/melody/bgm.mp3",
   "scene": {
     "x": 808,

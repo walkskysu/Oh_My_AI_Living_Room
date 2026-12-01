@@ -37,7 +37,7 @@
     "color": "#7a5af0",
     "soft": "#f1e9fb"
   },
-  "boredAfterSec": 45,
+  "boredAfterSec": 90,
   "bgm": null,
   "scene": {
     "x": 978,

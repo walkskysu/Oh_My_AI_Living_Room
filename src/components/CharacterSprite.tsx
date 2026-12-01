@@ -58,19 +58,24 @@ export function CharacterSprite({ character }: { character: Character }) {
   const isOpen = state.openCharacterId === character.id;
 
   // Idle → bored after a while (each character has her own idle action); bored → back to reading after ~18s.
+  // Each character waits her own boredAfterSec, jittered ±25% every round, so they don't all zone out together.
+  const boredWait = useRef(0);
+  const nextWait = () => (character.boredAfterSec ?? 45) * 1000 * (0.75 + Math.random() * 0.5);
   useEffect(() => {
     if (base !== "reading" || isOpen) {
       setBored(false);
       lastPoke.current = Date.now();
+      boredWait.current = nextWait();
       return;
     }
-    const after = (character.boredAfterSec ?? 45) * 1000;
+    if (!boredWait.current) boredWait.current = nextWait();
     const t = setInterval(() => {
       const idle = Date.now() - lastPoke.current;
-      if (!bored && idle > after) setBored(true);
-      if (bored && idle > after + 18000) {
+      if (!bored && idle > boredWait.current) setBored(true);
+      if (bored && idle > boredWait.current + 18000) {
         setBored(false);
         lastPoke.current = Date.now();
+        boredWait.current = nextWait();
       }
     }, 1000);
     return () => clearInterval(t);
